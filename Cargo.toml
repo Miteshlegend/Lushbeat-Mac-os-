@@ -1,0 +1,45 @@
+[package]
+name = "lushbeat"
+version = "0.4.1"
+edition = "2021"
+
+[dependencies]
+tiny-skia = "0.11"
+fontdue = "0.9"
+ttf-parser = "0.25.1"
+cpal = "0.15"
+symphonia = { version = "0.5", features = ["all"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+rayon = "1.10"
+ureq = "2.12"
+serde_json = "1"
+sha1 = "0.10"
+base64 = "0.22"
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
+
+[target.'cfg(windows)'.dependencies]
+souvlaki = { version = "0.8", default-features = false }
+raw-window-handle = "0.6"
+rfd = "0.15"
+gpui = "0.3"
+gpui_platform = "0.3"
+smallvec = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+souvlaki = { version = "0.8", default-features = false }
+raw-window-handle = "0.6"
+rfd = "0.15"
+gpui = "0.3"
+gpui_platform = "0.3"
+smallvec = "1"
+objc = "0.2"
