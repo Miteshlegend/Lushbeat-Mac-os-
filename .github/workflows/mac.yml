@@ -1,0 +1,26 @@
+name: Build Mac Lushbeat dmg
+
+on: [push, workflow_dispatch]
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # If you uploaded a zip instead of the extracted files directly, uncomment the line below:
+      # - run: unzip -o "Mac Lushbeat source.zip"
+
+      # Install Rust if this is a Cargo/Tauri project (seen in your repo files)
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Replace this build/packaging step with the exact command(s) for your project
+      - name: Build and package .dmg
+        run: |
+          cargo build --release
+          # Add your .app / .dmg packaging command here so it outputs Mac Lushbeat.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mac Lushbeat
+          path: "**/*.dmg"
