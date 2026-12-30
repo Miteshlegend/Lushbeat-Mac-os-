@@ -1,26 +1,38 @@
 name: Build Mac Lushbeat dmg
-
 on: [push, workflow_dispatch]
-
 jobs:
   dmg:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
-
-      # If you uploaded a zip instead of the extracted files directly, uncomment the line below:
-      # - run: unzip -o "Mac Lushbeat source.zip"
-
-      # Install Rust if this is a Cargo/Tauri project (seen in your repo files)
       - uses: dtolnay/rust-toolchain@stable
-
-      # Replace this build/packaging step with the exact command(s) for your project
-      - name: Build and package .dmg
-        run: |
-          cargo build --release
-          # Add your .app / .dmg packaging command here so it outputs Mac Lushbeat.dmg
-
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - run: |
+          export MACOSX_DEPLOYMENT_TARGET=12.0
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          APP="dmg/Mac Lushbeat.app/Contents"
+          mkdir -p "$APP/MacOS" "$APP/Resources" i.iconset
+          lipo -create -output "$APP/MacOS/lushbeat" target/{aarch64,x86_64}-apple-darwin/release/lushbeat
+          for s in 16 32 128 256 512; do
+            sips -z $s $s assets/logo.png --out i.iconset/icon_${s}x$s.png
+            sips -z $((s*2)) $((s*2)) assets/logo.png --out i.iconset/icon_${s}x$s@2x.png
+          done
+          iconutil -c icns i.iconset -o "$APP/Resources/icon.icns"
+          cat > "$APP/Info.plist" <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleName</key><string>Mac Lushbeat</string>
+          <key>CFBundleIdentifier</key><string>com.lushbeat.mac</string>
+          <key>CFBundleExecutable</key><string>lushbeat</string>
+          <key>CFBundleIconFile</key><string>icon</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>0.4.1</string>
+          <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          P
+          codesign --force --deep -s - "dmg/Mac Lushbeat.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Mac Lushbeat" -srcfolder dmg -format UDZO "Mac Lushbeat.dmg"
       - uses: actions/upload-artifact@v4
-        with:
-          name: Mac Lushbeat
-          path: "**/*.dmg"
+        with: { name: Mac Lushbeat, path: Mac Lushbeat.dmg }
